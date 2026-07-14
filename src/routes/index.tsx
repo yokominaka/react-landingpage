@@ -19,7 +19,25 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence, useMotionValue, useSpring } from "framer-motion";
+const REVIEWS = [
+  {
+    quote: "We tried three other tools before Clarity. It is the first one our team actually wanted to keep using.",
+    author: "Sarah Chen",
+    role: "Product Lead, Northwind Studios"
+  },
+  {
+    quote: "Finally, a project management tool that doesn't feel like a full-time job to maintain.",
+    author: "Marcus Johnson",
+    role: "Engineering Manager, Vercel"
+  },
+  {
+    quote: "The simplicity is its superpower. We ship 30% faster just by avoiding tool fatigue.",
+    author: "Elena Rodriguez",
+    role: "Founder, Minimal Studio"
+  }
+];
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -48,10 +66,47 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
+  
+  // Smart Header State
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
+  // Review Carousel State
+  const [currentReview, setCurrentReview] = useState(0);
+  // Scroll Event Listener
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      
+      // Handle visibility on scroll
+      if (currentScrollY > lastScrollY && currentScrollY > 100) {
+        setIsVisible(false); // Scrolling down, hide
+      } else {
+        setIsVisible(true); // Scrolling up, show
+      }
+      // Handle background styling (blur when scrolled past top)
+      setIsScrolled(currentScrollY > 20);
+      setLastScrollY(currentScrollY);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [lastScrollY]);
+  // Review Carousel Interval
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentReview((prev) => (prev + 1) % REVIEWS.length);
+    }, 5000); // Switch every 5 seconds
+    return () => clearInterval(timer);
+  }, []);
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <div className="flex min-h-screen flex-col bg-background bg-mesh overflow-x-hidden">
+      <SpaceDust />
+      <header 
+        className={`fixed top-0 z-50 w-full transition-transform duration-300 ease-in-out
+          ${isScrolled ? "glass-panel" : "bg-transparent"}
+          ${isVisible ? "translate-y-0" : "-translate-y-full"}
+        `}
+      >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <a href="/" className="flex items-center gap-2 font-semibold text-foreground">
             <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
@@ -60,17 +115,17 @@ function Index() {
             Clarity
           </a>
 
-          <nav className="hidden items-center gap-8 text-sm font-medium text-muted-foreground md:flex">
-            <a href="#features" className="hover:text-foreground">
+          <nav className="hidden mag-nav text-sm font-medium text-muted-foreground md:flex">
+            <a href="#features">
               Features
             </a>
-            <a href="#how-it-works" className="hover:text-foreground">
+            <a href="#how-it-works">
               How it works
             </a>
-            <a href="#pricing" className="hover:text-foreground">
+            <a href="#pricing">
               Pricing
             </a>
-            <a href="#faq" className="hover:text-foreground">
+            <a href="#faq">
               FAQ
             </a>
           </nav>
@@ -118,11 +173,17 @@ function Index() {
         )}
       </header>
 
-      <main className="flex-1">
+      <main className="flex-1 pt-16 relative z-10">
         <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-              Project management without the noise
+          <motion.div 
+            className="mx-auto max-w-3xl text-center"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+          >
+
+            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl lg:text-7xl">
+              <span className="text-gradient">Project management</span> without the noise
             </h1>
             <p className="mt-6 text-lg leading-8 text-muted-foreground">
               Clarity gives small teams a clean, focused workspace to plan tasks, track progress,
@@ -136,15 +197,17 @@ function Index() {
                   className="h-11"
                   aria-label="Work email"
                 />
-                <Button size="lg" className="shrink-0">
-                  Get started
-                </Button>
+                <MagneticWrapper>
+                  <Button size="lg" className="shrink-0 animated-border">
+                    Get started
+                  </Button>
+                </MagneticWrapper>
               </div>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
               Free 14-day trial. No credit card required.
             </p>
-          </div>
+          </motion.div>
         </section>
 
         <section id="features" className="border-t border-border bg-muted/30">
@@ -220,14 +283,39 @@ function Index() {
         </section>
 
         <section className="border-y border-border bg-muted/30">
-          <div className="mx-auto max-w-4xl px-4 py-20 text-center sm:px-6 lg:px-8">
-            <blockquote className="text-2xl font-medium leading-relaxed text-foreground sm:text-3xl">
-              “We tried three other tools before Clarity. It is the first one our team actually
-              wanted to keep using.”
-            </blockquote>
-            <div className="mt-8">
-              <p className="font-semibold text-foreground">Sarah Chen</p>
-              <p className="text-sm text-muted-foreground">Product Lead, Northwind Studios</p>
+          <div className="mx-auto max-w-4xl px-4 py-24 text-center sm:px-6 lg:px-8">
+            <div className="min-h-[200px] flex flex-col items-center justify-center">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentReview}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  transition={{ duration: 0.5 }}
+                >
+                  <blockquote className="text-2xl font-medium leading-relaxed text-foreground sm:text-3xl">
+                    “{REVIEWS[currentReview].quote}”
+                  </blockquote>
+                  <div className="mt-8">
+                    <p className="font-semibold text-foreground">{REVIEWS[currentReview].author}</p>
+                    <p className="text-sm text-muted-foreground">{REVIEWS[currentReview].role}</p>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+            
+            {/* Pagination Dots */}
+            <div className="mt-10 flex justify-center gap-3">
+              {REVIEWS.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setCurrentReview(i)}
+                  className={`h-2.5 rounded-full transition-all duration-300 ${
+                    i === currentReview ? "w-8 bg-primary" : "w-2.5 bg-primary/20 hover:bg-primary/50"
+                  }`}
+                  aria-label={`Go to review ${i + 1}`}
+                />
+              ))}
             </div>
           </div>
         </section>
@@ -329,7 +417,9 @@ function Index() {
               Join hundreds of teams who have simplified the way they manage projects.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Button size="lg">Start your free trial</Button>
+              <MagneticWrapper>
+                <Button size="lg" className="animated-border">Start your free trial</Button>
+              </MagneticWrapper>
               <Button size="lg" variant="outline">
                 Talk to sales
               </Button>
@@ -338,7 +428,7 @@ function Index() {
         </section>
       </main>
 
-      <footer className="border-t border-border bg-background">
+      <footer className="border-t border-border bg-background relative z-10">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
             <a href="/" className="flex items-center gap-2 font-semibold text-foreground">
@@ -375,31 +465,64 @@ function FeatureCard({
   icon,
   title,
   description,
+  index = 0,
 }: {
   icon: React.ReactNode;
   title: string;
   description: string;
+  index?: number;
 }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    cardRef.current.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
+    cardRef.current.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
+  };
+
   return (
-    <Card className="border-border bg-background">
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-50px" }}
+      transition={{ duration: 0.5, delay: index * 0.1 }}
+    >
+    <Card ref={cardRef} onMouseMove={handleMouseMove} className="spotlight-wrapper glass-panel transition-all duration-300 hover:-translate-y-1 hover:shadow-primary/20 hover:border-primary/50">
       <CardContent className="p-6">
-        <div className="flex h-10 w-10 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
+        <div className="flex h-10 w-10 items-center justify-center rounded-md bg-secondary text-secondary-foreground transition-transform duration-300 hover:scale-110">
           {icon}
         </div>
         <h3 className="mt-4 text-lg font-semibold text-foreground">{title}</h3>
         <p className="mt-2 text-muted-foreground">{description}</p>
       </CardContent>
     </Card>
+    </motion.div>
   );
 }
 
-function StepCard({ step, title, description }: { step: string; title: string; description: string }) {
+function StepCard({ step, title, description, index =0 }: { step: string; title: string; description: string; index?:number }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    cardRef.current.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
+    cardRef.current.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
+  };
+
   return (
-    <div className="relative rounded-xl border border-border bg-background p-6">
+    <motion.div
+      ref={cardRef}
+      onMouseMove={handleMouseMove}
+      className="relative rounded-xl spotlight-wrapper glass-panel p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-primary/20 hover:border-primary/50"
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-50px" }}
+      transition={{ duration: 0.5, delay: index * 0.2 }}
+    >
       <span className="text-sm font-semibold text-muted-foreground">{step}</span>
       <h3 className="mt-4 text-xl font-semibold text-foreground">{title}</h3>
       <p className="mt-2 text-muted-foreground">{description}</p>
-    </div>
+    </motion.div>
   );
 }
 
@@ -411,6 +534,7 @@ function PricingCard({
   features,
   cta,
   variant,
+  index=0,
 }: {
   name: string;
   price: string;
@@ -419,13 +543,32 @@ function PricingCard({
   features: string[];
   cta: string;
   variant: "outline" | "highlight";
+  index?:number;
 }) {
   const isHighlight = variant === "highlight";
+  const cardRef = useRef<HTMLDivElement>(null);
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    cardRef.current.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
+    cardRef.current.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
+  };
 
   return (
-    <Card
-      className={`flex flex-col border-border ${isHighlight ? "border-2 border-primary bg-background shadow-sm" : "bg-background"}`}
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-50px" }}
+      transition={{ duration: 0.5, delay: index * 0.2 }}
+      className="h-full"
     >
+    <Card
+        ref={cardRef}
+        onMouseMove={handleMouseMove}
+        className={`flex h-full flex-col spotlight-wrapper glass-panel transition-all duration-300 hover:-translate-y-2 hover:shadow-primary/20 hover:border-primary/50 ${
+          isHighlight ? "border-2 border-primary" : ""
+        }`}
+      >
       <CardContent className="flex flex-1 flex-col p-6">
         <h3 className="text-lg font-semibold text-foreground">{name}</h3>
         <div className="mt-4 flex items-baseline">
@@ -449,5 +592,88 @@ function PricingCard({
         </Button>
       </CardContent>
     </Card>
+    </motion.div>
+  );
+}
+
+function SpaceDust() {
+  const [particles, setParticles] = useState<Array<{ id: number; x: number; y: number; size: number; duration: number; delay: number }>>([]);
+
+  useEffect(() => {
+    // Generate 75 particles with random attributes for a twinkling/floating effect
+    const newParticles = Array.from({ length: 75 }).map((_, i) => ({
+      id: i,
+      x: Math.random() * 100, // random percentage for left
+      y: Math.random() * 100, // random percentage for top
+      size: Math.random() * 2 + 1, // random size between 1px and 3px
+      duration: Math.random() * 4 + 3, // random duration between 3s and 7s
+      delay: Math.random() * 5, // random delay up to 5s
+    }));
+    setParticles(newParticles);
+  }, []);
+
+  return (
+    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+      {particles.map((p) => (
+        <motion.div
+          key={p.id}
+          className="absolute rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]"
+          style={{
+            left: `${p.x}%`,
+            top: `${p.y}%`,
+            width: p.size,
+            height: p.size,
+          }}
+          animate={{
+            y: [0, -15, 0, 15, 0], // Gentle float up and down
+            x: [0, 10, 0, -10, 0], // Gentle float left and right
+            opacity: [0, 0.7, 0],  // Twinkling effect
+          }}
+          transition={{
+            duration: p.duration,
+            repeat: Infinity,
+            delay: p.delay,
+            ease: "easeInOut",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function MagneticWrapper({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+
+  const springConfig = { damping: 15, stiffness: 150, mass: 0.1 };
+  const smoothX = useSpring(x, springConfig);
+  const smoothY = useSpring(y, springConfig);
+
+  const handleMouse = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!ref.current) return;
+    const { clientX, clientY } = e;
+    const { height, width, left, top } = ref.current.getBoundingClientRect();
+    const middleX = clientX - (left + width / 2);
+    const middleY = clientY - (top + height / 2);
+    x.set(middleX * 0.3); // Pull strength multiplier
+    y.set(middleY * 0.3);
+  };
+
+  const reset = () => {
+    x.set(0);
+    y.set(0);
+  };
+
+  return (
+    <motion.div
+      ref={ref}
+      onMouseMove={handleMouse}
+      onMouseLeave={reset}
+      style={{ x: smoothX, y: smoothY }}
+      className="inline-block"
+    >
+      {children}
+    </motion.div>
   );
 }
